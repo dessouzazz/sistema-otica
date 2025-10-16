@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ótica Visão - Dashboard</title>
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon/fonts/remixicon.css" rel="stylesheet">
+</head>
+<body>
+
+    <!-- Barra Lateral -->
+    <aside class="sidebar">
+        <div class="logo">
+            <i class="ri-eye-line"></i>
+            <h2>Ótica Visão</h2>
+            <p>Sistema de OS</p>
+        </div>
+
+        <nav class="menu">
+            <a href="{% url 'dashboard' %}" class="active"><i class="ri-dashboard-line"></i> Dashboard</a>
+            <a href="{% url 'cadastrar_os' %}"><i class="ri-file-add-line"></i> Nova Ordem</a>
+            <a href="{% url 'todas_os' %}"><i class="ri-file-list-3-line"></i> Ordens de Serviço</a>
+            <a href="{% url 'todos_clientes' %}"><i class="ri-user-3-line"></i> Clientes</a>
+        </nav>
+
+        <div class="stats">
+            <div class="stat-box azul">
+                <p>OS Ativas</p>
+                <span>{{ os_em_andamento }}</span>
+            </div>
+            <div class="stat-box verde">
+                <p>Prontas</p>
+                <span>{{ os_prontas }}</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Conteúdo Principal -->
+    <main class="main-content">
+        <header class="topbar">
+            <h1>Bem-vindo ao Sistema</h1>
+            <a href="{% url 'cadastrar_os' %}" class="btn-nova">+ Nova Ordem de Serviço</a>
+        </header>
+
+        <!-- Cards -->
+        <section class="cards">
+            <div class="card azul">
+                <h3>Total de Ordens</h3>
+                <p class="num">{{ total_os }}</p>
+                <span>{{ total_os }} ordens criadas</span>
+            </div>
+            <div class="card laranja">
+                <h3>Em Andamento</h3>
+                <p class="num">{{ os_em_andamento }}</p>
+                <span>Aguardando finalização</span>
+            </div>
+            <div class="card verde">
+                <h3>Prontas</h3>
+                <p class="num">{{ os_prontas }}</p>
+                <span>Para retirada</span>
+            </div>
+            <div class="card roxo">
+                <h3>Clientes</h3>
+                <p class="num">{{ total_clientes }}</p>
+                <span>Clientes cadastrados</span>
+            </div>
+        </section>
+
+        <!-- Conteúdo Secundário -->
+        <section class="content-row">
+            <div class="recent-orders">
+                <h2><i class="ri-eye-line"></i> Ordens Recentes</h2>
+                {% if ordens_recentes %}
+                    <div class="os-list">
+            {% for os in ordens_recentes %}
+                <div class="os-card">
+                    <div class="os-header">
+                        <h3>OS {{ os.numero_os }}</h3>
+                        <span class="status {{ os.status|lower }}">{{ os.status }}</span>
+                    </div>
+                    <p><strong>Cliente:</strong> {{ os.cliente.nome }}</p>
+                    <p><strong>Serviço:</strong> {{ os.tipo_servico }}</p>
+                    <p><strong>Entrega Prevista:</strong> {{ os.data_prevista|date:"d/m/Y" }}</p>
+                    <p><strong>Valor:</strong> R$ {{ os.valor_total }}</p>
+                    
+                    <div class="os-actions">
+                        <a href="{% url 'editar_os' os.id %}" class="btn-editar">✏️ Editar</a>
+                        <a href="{% url 'excluir_os' os.id %}" class="btn-excluir" onclick="return confirm('Tem certeza que deseja excluir esta OS?')">🗑️ Excluir</a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty">
+            <i class="ri-eye-line"></i>
+            <p>Nenhuma ordem de serviço ainda</p>
+            <span>Crie sua primeira ordem para começar</span>
+        </div>
+                {% endif %}
+            </div>
+
+            <div class="acoes-rapidas">
+                <h2>Ações Rápidas</h2>
+                <a href="{% url 'cadastrar_os' %}" class="btn-acao">Nova Ordem</a>
+                <a href="{% url 'todos_clientes' %}" class="btn-acao">Ver Clientes</a>
+            </div>
+        </section>
+    </main>
+
+</body>
+</html>

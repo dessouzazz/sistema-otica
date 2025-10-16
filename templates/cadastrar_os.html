@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  {% load static %}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>
+    {% if os %}
+      Editar Ordem de Serviço #{{ os.id }} - Ótica Visão
+    {% else %}
+      Nova Ordem de Serviço - Ótica Visão
+    {% endif %}
+  </title>
+  <link rel="stylesheet" href="{% static 'css/os.css' %}">
+</head>
+<body>
+  <div class="container">
+    <!-- Barra lateral -->
+    <aside class="sidebar">
+      <div class="logo">
+        <h2>Ótica Visão</h2>
+        <p>Sistema de OS</p>
+      </div>
+      <nav class="menu">
+        <a href="{% url 'dashboard' %}">Dashboard</a>
+        <a href="{% url 'cadastrar_os' %}" class="{% if not os %}active{% endif %}">Nova Ordem</a>
+        <a href="{% url 'todas_os' %}" class="{% if os %}active{% endif %}">Ordens de Serviço</a>
+        <a href="{% url 'todos_clientes' %}">Clientes</a>
+      </nav>
+      <div class="stats">
+        <div class="card azul">OS ATIVAS<br><span>{{ os_em_andamento }}</span></div>
+        <div class="card verde">PRONTAS<br><span>{{ os_prontas }}</span></div>
+      </div>
+    </aside>
+
+    <!-- Conteúdo principal -->
+    <main class="content">
+      <h1>
+        {% if os %}✏️ Editar Ordem de Serviço #{{ os.id }}{% else %}➕ Nova Ordem de Serviço{% endif %}
+      </h1>
+
+      <form class="form-os" method="post">
+        {% csrf_token %}
+        <!-- Dados principais -->
+        <div class="grid-2">
+          <div>
+            <label>Número da OS</label>
+            <input type="text" name="numero_os"
+                   value="{% if os %}{{ os.numero_os }}{% else %}{{ numero_os }}{% endif %}"
+                   readonly>
+          </div>
+          <div>
+            <label>Cliente *</label>
+            <select name="cliente" required>
+              <option value="">Selecione o cliente</option>
+              {% for cliente in clientes %}
+                <option value="{{ cliente.id }}" {% if os and os.cliente.id == cliente.id %}selected{% endif %}>
+                  {{ cliente.nome }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label>Tipo de Serviço *</label>
+            <select name="tipo_servico" required>
+              <option value="grau" {% if os and os.tipo_servico == "grau" %}selected{% endif %}>Óculos de Grau</option>
+              <option value="sol" {% if os and os.tipo_servico == "sol" %}selected{% endif %}>Óculos de Sol</option>
+              <option value="manutencao" {% if os and os.tipo_servico == "manutencao" %}selected{% endif %}>Manutenção</option>
+            </select>
+          </div>
+          <div>
+            <label>Data de Entrega Prevista</label>
+            <input type="date" name="data_prevista"
+                   value="{{ os.data_prevista|date:'Y-m-d' }}">
+          </div>
+        </div>
+
+        <!-- Prescrição -->
+        <h2>👓 Prescrição</h2>
+        <div class="grid-4">
+          <div>
+            <label>OD Esférico</label>
+            <input type="text" name="od_esferico" value="{{ os.od_esferico|default:'' }}" placeholder="+2.00">
+          </div>
+          <div>
+            <label>OD Cilíndrico</label>
+            <input type="text" name="od_cilindrico" value="{{ os.od_cilindrico|default:'' }}" placeholder="-1.00">
+          </div>
+          <div>
+            <label>OD Eixo</label>
+            <input type="text" name="od_eixo" value="{{ os.od_eixo|default:'' }}" placeholder="90°">
+          </div>
+          <div>
+            <label>OD Adição</label>
+            <input type="text" name="od_adicao" value="{{ os.od_adicao|default:'' }}" placeholder="+1.50">
+          </div>
+
+          <div>
+            <label>OE Esférico</label>
+            <input type="text" name="oe_esferico" value="{{ os.oe_esferico|default:'' }}" placeholder="+2.00">
+          </div>
+          <div>
+            <label>OE Cilíndrico</label>
+            <input type="text" name="oe_cilindrico" value="{{ os.oe_cilindrico|default:'' }}" placeholder="-1.00">
+          </div>
+          <div>
+            <label>OE Eixo</label>
+            <input type="text" name="oe_eixo" value="{{ os.oe_eixo|default:'' }}" placeholder="90°">
+          </div>
+          <div>
+            <label>OE Adição</label>
+            <input type="text" name="oe_adicao" value="{{ os.oe_adicao|default:'' }}" placeholder="+1.50">
+          </div>
+        </div>
+
+        <!-- Armação -->
+        <h2>🕶️ Armação</h2>
+        <div class="grid-3">
+          <div>
+            <label>Marca</label>
+            <input type="text" name="armacao_marca" value="{{ os.armacao_marca|default:'' }}" placeholder="Ex: Ray-Ban">
+          </div>
+          <div>
+            <label>Modelo</label>
+            <input type="text" name="armacao_modelo" value="{{ os.armacao_modelo|default:'' }}" placeholder="Ex: RB5228">
+          </div>
+          <div>
+            <label>Valor (R$)</label>
+            <input type="number" name="armacao_valor" oninput="atualizarTotal()" id="armacao_valor" value="{{ os.armacao_valor|default:'0' }} ">
+          </div>
+        </div>
+
+        <!-- Lentes -->
+        <h2>🔍 Lentes</h2>
+        <div class="grid-2">
+          <div>
+            <label>Marca</label>
+            <input type="text" name="lente_marca" value="{{ os.lente_marca|default:'' }}" placeholder="Ex: Essilor">
+          </div>
+          <div>
+            <label>Valor (R$)</label>
+            <input type="number" name="lente_valor" id="lente_valor" oninput="atualizarTotal()" value="{{ os.lente_valor|default:'0' }}">
+          </div>
+        </div>
+
+        <!-- Pagamento -->
+        <h2>💳 Pagamento</h2>
+        <div class="grid-2">
+          <div>
+            <label>Forma de Pagamento</label>
+            <select name="forma_pagamento">
+              <option value="dinheiro" {% if os and os.forma_pagamento == "dinheiro" %}selected{% endif %}>Dinheiro</option>
+              <option value="credito" {% if os and os.forma_pagamento == "credito" %}selected{% endif %}>Cartão de Crédito</option>
+              <option value="debito" {% if os and os.forma_pagamento == "debito" %}selected{% endif %}>Cartão de Débito</option>
+              <option value="pix" {% if os and os.forma_pagamento == "pix" %}selected{% endif %}>Pix</option>
+            </select>
+          </div>
+          <div>
+            <label>Valor Total (R$)</label>
+            <input type="text" id="valor_total" name="valor_total" value="{{ os.valor_total|default:'0.00' }}" readonly>
+          </div>
+        </div>
+
+        <!-- Observações -->
+        <div>
+          <label>Observações</label>
+          <textarea name="observacoes" placeholder="Informações adicionais sobre a ordem de serviço...">{{ os.observacoes|default:'' }}</textarea>
+        </div>
+
+        <!-- Botões -->
+        <button type="submit" class="btn">
+          {% if os %}Salvar Alterações{% else %}Salvar Ordem{% endif %}
+        </button>
+        <a href="{% url 'todas_os' %}" class="btn-secondary">Cancelar</a>
+      </form>
+    </main>
+  </div>
+  <script>
+      function atualizarTotal() {
+        let armacao = parseFloat(document.getElementById("armacao_valor").value) || 0;
+        let lente = parseFloat(document.getElementById("lente_valor").value) || 0;
+
+        let total = armacao + lente;
+
+        document.getElementById("valor_total").value = total.toFixed(2);
+      }
+  </script>
+</body>
+</html>

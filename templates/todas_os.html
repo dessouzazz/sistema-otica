@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  {% load static %}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ótica Visão - Ordens de Serviço</title>
+  <link rel="stylesheet" href="{% static 'css/todas_os.css' %}">
+</head>
+<body>
+  <div class="container">
+    <!-- Barra lateral -->
+    <aside class="sidebar">
+      <div class="logo">
+        <h2>Ótica Visão</h2>
+        <p>Sistema de OS</p>
+      </div>
+      <nav class="menu">
+        <a href="{% url 'dashboard' %}">Dashboard</a>
+        <a href="{% url 'cadastrar_os' %}">Nova Ordem</a>
+        <a href="{% url 'todas_os' %}" class="active">Ordens de Serviço</a>
+        <a href="{% url 'todos_clientes' %}">Clientes</a>
+      </nav>
+      <div class="stats">
+        <div class="card azul">OS ATIVAS<br><span>{{ ordens_ativas_count }}</span></div>
+        <div class="card verde">PRONTAS<br><span>{{ ordens_prontas_count }}</span></div>
+      </div>
+    </aside>
+
+    <!-- Conteúdo -->
+    <main class="content">
+      <header class="content-header">
+        <h1>📄 Ordens de Serviço</h1>
+        <p>Gerencie todas as ordens de serviço</p>
+        <div class="top-actions">
+          <input type="text" id="busca-os" placeholder="Buscar por número da OS ou nome do cliente...">
+          <select id="filtro-status">
+            <option value="">Todos os Status</option>
+            <option value="Pronta">Pronta</option>
+            <option value="Em Produção">Em Produção</option>
+            <option value="Entregue">Entregue</option>
+          </select>
+          <a href="{% url 'cadastrar_os' %}" class="btn-primary">+ Nova Ordem</a>
+        </div>
+      </header>
+
+      <!-- Lista de OS -->
+      <section class="orders" id="orders-list">
+        <h3>Ordens de Serviço ({{ ordens.count }})</h3>
+
+        {% for os in ordens %}
+        <div class="order-card">
+          <div class="order-header">
+            <h4>OS #{{ os.id }}</h4>
+            {% if os.status == "Em Produção" %}
+              <span class="status badge badge-producao">Em Produção</span>
+            {% elif os.status == "Pronta" %}
+              <span class="status badge badge-pronta">Pronta</span>
+            {% elif os.status == "Entregue" %}
+              <span class="status badge badge-entregue">Entregue</span>
+            {% endif %}
+          </div>
+
+          <p><strong>Cliente:</strong> {{ os.cliente.nome }}</p>
+          <p><strong>Tipo:</strong> {{ os.tipo_servico }} &nbsp; | &nbsp; 
+             <strong>Valor:</strong> R$ {{ os.valor_total }}</p>
+          <p><strong>Pagamento:</strong> {{ os.forma_pagamento }} &nbsp; | &nbsp; 
+             <strong>Entrega:</strong> {{ os.data_prevista|date:"d/m/Y" }}</p>
+          <p><strong>Observações:</strong> {{ os.observacoes }}</p>
+
+          <!-- Ações -->
+          <div class="order-actions">
+            <a href="{% url 'editar_os' os.id %}" class="btn-editar">✏️ Editar</a>
+            <a href="{% url 'excluir_os' os.id %}" class="btn-excluir" onclick="return confirm('Tem certeza que deseja excluir esta OS?')">🗑️ Excluir</a>
+
+            <!-- Botões de Status -->
+            <div class="status-actions">
+              {% if os.status != "Em Produção" %}
+                <a href="{% url 'alterar_status' os.id 'Em Produção' %}" class="btn-status amarelo">🔄 Produção</a>
+              {% endif %}
+              {% if os.status != "Pronta" %}
+                <a href="{% url 'alterar_status' os.id 'Pronta' %}" class="btn-status verde">✅ Pronta</a>
+              {% endif %}
+              {% if os.status != "Entregue" %}
+                <a href="{% url 'alterar_status' os.id 'Entregue' %}" class="btn-status azul">📦 Entregue</a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% empty %}
+        <p>⚠️ Nenhuma ordem de serviço encontrada.</p>
+        {% endfor %}
+      </section>
+    </main>
+  </div>
+
+<script>
+
+function atualizarOrdens() {
+    let query = document.getElementById("busca-os").value;
+    let status = document.getElementById("filtro-status").value;
+
+    fetch(`/os/buscar/?q=${query}&status=${status}`)
+    .then(response => response.json())
+    .then(data => {
+        let container = document.getElementById("orders-list");
+        container.innerHTML = `<h3>Ordens de Serviço (${data.ordens.length})</h3>`;
+
+        if (data.ordens.length > 0) {
+            data.ordens.forEach(os => {
+                container.innerHTML += `
+                    <div class="order-card">
+                        <div class="order-header">
+                            <h4>OS #${os.id}</h4>
+                            <span class="status badge ${os.status.toLowerCase()}">${os.status_display}</span>
+                        </div>
+
+                        <p><strong>Cliente:</strong> ${os.cliente}</p>
+                        <p><strong>Tipo:</strong> ${os.tipo_servico} &nbsp; | &nbsp; 
+                           <strong>Valor:</strong> R$ ${os.valor}</p>
+                        <p><strong>Pagamento:</strong> ${os.forma_pagamento} &nbsp; | &nbsp; 
+                           <strong>Entrega:</strong> ${os.data_entrega}</p>
+                        <p><strong>Observações:</strong> ${os.observacoes}</p>
+
+                        <div class="order-actions">
+                            <a href="${os.link_editar}" class="btn-editar">✏️ Editar</a>
+                            <a href="${os.link_excluir}" class="btn-excluir" onclick="return confirm('Tem certeza que deseja excluir esta OS?')">🗑️ Excluir</a>
+
+                            <div class="status-actions">
+                                ${os.status !== 'Em Produção' ? `<a href="${os.link_status_producao}" class="btn-status amarelo">🔄 Produção</a>` : ''}
+                                ${os.status !== 'Pronta' ? `<a href="${os.link_status_pronta}" class="btn-status verde">✅ Pronta</a>` : ''}
+                                ${os.status !== 'Entregue' ? `<a href="${os.link_status_entregue}" class="btn-status azul">📦 Entregue</a>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        } else {
+            container.innerHTML += `<p>⚠️ Nenhuma ordem de serviço encontrada.</p>`;
+        }
+    });
+}
+
+// Eventos para busca e filtro
+document.getElementById("busca-os").addEventListener("keyup", atualizarOrdens);
+document.getElementById("filtro-status").addEventListener("change", atualizarOrdens);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clientes - Ótica Visão</title>
+    <link rel="stylesheet" href="{% static 'css/todos_clientes.css' %}">
+</head>
+<body>
+    <div class="container">
+        <!-- Barra lateral (mantive seu código) -->
+        <aside class="sidebar">
+            <div class="logo">
+                <h2>Ótica Visão</h2>
+                <p class="subtitle">Sistema de OS</p>
+            </div>
+            <nav class="menu">
+                <a href="{% url 'dashboard' %}">Dashboard</a>
+                <a href="{% url 'cadastrar_os' %}">Nova Ordem</a>
+                <a href="{% url 'todas_os' %}">Ordens de Serviço</a>
+                <a href="{% url 'todos_clientes' %}" class="active">Clientes</a>
+            </nav>
+            <div class="stats">
+                <div class="card azul">
+                    <p>CLIENTES</p>
+                    <span>{{ clientes.count }}</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Conteúdo principal -->
+        <main class="content">
+            <header class="page-header">
+                <h1>👤 Clientes</h1>
+                <p>Gerencie todos os clientes cadastrados</p>
+            </header>
+
+            <!-- Barra de busca -->
+            <div class="filter-bar">
+                <input type="text" id="busca" placeholder="Buscar por nome ou CPF...">
+                <button class="new-btn">
+                    <a href="{% url 'cadastrar_cliente' %}">+ Novo Cliente</a>
+                </button>
+            </div>
+
+            <!-- Lista de clientes (agora com id!) -->
+            <section class="clientes-list" id="clientes-list">
+                <h3>Clientes ({{ clientes.count }})</h3>
+
+                {% if clientes %}
+                    {% for cliente in clientes %}
+                        <div class="cliente-card">
+                            <a href="#">👤 {{ cliente.nome }} {{ cliente.sobrenome }}</a>
+                            <p><strong>CPF:</strong> {{ cliente.cpf }}</p>
+                            <p><strong>Telefone:</strong> {{ cliente.telefone }}</p>
+                            <p><strong>Email:</strong> {{ cliente.email }}</p>
+                            <p><strong>Cidade:</strong> {{ cliente.cidade }} - {{ cliente.estado }}</p>
+
+                            <div class="acoes">
+                                <a href="{% url 'editar_cliente' cliente_id=cliente.id %}" class="btn-editar">✏️ Editar</a>
+                                <a href="{% url 'excluir_cliente' cliente.id %}" class="btn-excluir"
+                                onclick="return confirm('Tem certeza que deseja excluir este cliente?');">🗑️ Excluir</a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p>Nenhum cliente cadastrado ainda.</p>
+                {% endif %}
+            </section>
+        </main>
+    </div>
+
+<script>
+    // debounce para evitar flood de requisições
+    function debounce(fn, wait) {
+        let t;
+        return function(...args){
+            clearTimeout(t);
+            t = setTimeout(() => fn.apply(this, args), wait);
+        }
+    }
+
+    const buscaInput = document.getElementById("busca");
+    const urlBuscar = "{% url 'buscar_clientes' %}";
+
+    const doSearch = () => {
+        const query = buscaInput.value.trim();
+        fetch(`${urlBuscar}?q=${encodeURIComponent(query)}`)
+        .then(res => {
+            if (!res.ok) throw new Error('Status ' + res.status);
+            return res.json();
+        })
+        .then(data => {
+            const container = document.getElementById("clientes-list");
+            container.innerHTML = `<h3>Clientes (${data.clientes.length})</h3>`;
+            if (data.clientes.length) {
+                data.clientes.forEach(c => {
+                    container.innerHTML += `
+                        <div class="cliente-card">
+                            <a href="#">👤 ${c.nome}</a>
+                            <p><strong>CPF:</strong> ${c.cpf}</p>
+                            <p><strong>Telefone:</strong> ${c.telefone}</p>
+                            <p><strong>Email:</strong> ${c.email}</p>
+                            <p><strong>Cidade:</strong> ${c.cidade} - ${c.estado}</p>
+
+                            <div class="acoes">
+                                <a href="/clientes/editar/${c.id}/" class="btn-editar">✏️ Editar</a>
+                                <a href="/clientes/excluir/${c.id}/" class="btn-excluir"
+                                   onclick="return confirm('Tem certeza que deseja excluir este cliente?');">🗑️ Excluir</a>
+                            </div>
+                        </div>
+                    `;
+                });
+            } else {
+                container.innerHTML += `<p>Nenhum cliente encontrado.</p>`;
+            }
+        })
+        .catch(err => {
+            console.error("Erro ao buscar clientes:", err);
+        });
+    };
+
+    buscaInput.addEventListener("keyup", debounce(doSearch, 250));
+</script>
+
+</body>
+</html>
