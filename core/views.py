@@ -6,7 +6,7 @@ from django.db.models import Q, Count
 from decimal import Decimal, InvalidOperation
 
 def index(request):
-    return render(request, 'index.html')
+    return render(request, 'dashboard.html')
 
 def dashboard(request):
 
