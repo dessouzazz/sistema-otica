@@ -52,7 +52,7 @@
                 <span>{{ total_os }} ordens criadas</span>
             </div>
             <div class="card laranja">
-                <h3>Em Andamento</h3>
+                <h3>Em Produção</h3>
                 <p class="num">{{ os_em_andamento }}</p>
                 <span>Aguardando finalização</span>
             </div>
@@ -77,7 +77,7 @@
             {% for os in ordens_recentes %}
                 <div class="os-card">
                     <div class="os-header">
-                        <h3>OS {{ os.numero_os }}</h3>
+                        <h3>OS {{ os.id }}</h3>
                         <span class="status {{ os.status|lower }}">{{ os.status }}</span>
                     </div>
                     <p><strong>Cliente:</strong> {{ os.cliente.nome }}</p>

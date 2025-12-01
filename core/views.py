@@ -252,7 +252,11 @@ def excluir_os(request, os_id):
 
 def todas_os(request):
     ordens = OrdemServico.objects.all().order_by('-id')
-    return render(request, "todas_os.html", {"ordens": ordens})
+
+    os_em_andamento = OrdemServico.objects.filter(status__iexact="Em Produção").count()
+    os_prontas = OrdemServico.objects.filter(status__iexact="Pronta").count()
+
+    return render(request, "todas_os.html", {"ordens": ordens, "os_em_andamento": os_em_andamento, "os_prontas": os_prontas})
 
 def todos_clientes(request):
     clientes = Cliente.objects.all()
